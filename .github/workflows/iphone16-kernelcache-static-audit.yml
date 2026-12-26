@@ -8,6 +8,10 @@ on:
       - "tools/terminus/fetch_iphone16_kernelcache.sh"
       - "tools/terminus/analyze_kernelcache.py"
       - "tools/terminus/inputs/iphone17,3-24a446.json"
+      - "Cyanide/kexploit/offsets.m"
+      - "Cyanide/kexploit/terminus_backend.m"
+      - "Cyanide/terminus/sources/krw/offsets_24a94425.h"
+      - "Cyanide/terminus/sources/krw/duo_milestone.m"
 
 permissions:
   contents: read
