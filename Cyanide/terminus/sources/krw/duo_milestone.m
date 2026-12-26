@@ -94,14 +94,16 @@ BOOL TerminusDuoCleanupRequiresReboot(void) {
     return gRCDuoCleanupRequiresReboot;
 }
 
-/* iPhone16,2 / 24A446 keeps the older 0xfffffff... kernel layout whose VA
- * is 39 bits wide (the same layout the 24B156 legacy code documents).  The
- * 0xfffffe... A18/A19 targets use a 42-bit VA.  Canonicalizing with the
- * wrong width turns a ptrauth-signed pointer into a non-kernel value:
- * 0x43b4d965fc689380 -> 39-bit 0xffffffe5fc689380 (valid), 42-bit 0x165fc689380. */
+/* iPhone16,2 and iPhone17,3 / 24A446 keep the older 0xfffffff... kernel
+ * layout whose VA is 39 bits wide (the same layout the 24B156 legacy code
+ * documents). The 0xfffffe... targets use a 42-bit VA. Canonicalizing with
+ * the wrong width turns a ptrauth-signed pointer into a non-kernel value:
+ * 0x43b4d965fc689380 -> 39-bit 0xffffffe5fc689380 (valid), 42-bit
+ * 0x165fc689380. */
 static BOOL RCIsOldKernelVALayout(void) {
     KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
     return target == KRWDuoRemoteCallTarget24A446H18Phone16 ||
+        target == KRWDuoRemoteCallTarget24A446IPhone16 ||
         target == KRWDuoRemoteCallTarget24B156A13;
 }
 static uint64_t RCVAMask(void) {
