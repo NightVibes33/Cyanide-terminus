@@ -1,4 +1,4 @@
-name: iPhone 16 kernelcache static audit
+name: iPhone 16 kernelcache RemoteCall profile
 
 on:
   workflow_dispatch:
@@ -64,7 +64,7 @@ jobs:
           chmod +x tools/terminus/fetch_iphone16_kernelcache.sh
           tools/terminus/fetch_iphone16_kernelcache.sh
 
-      - name: Produce static kernelcache report
+      - name: Produce derived RemoteCall profile
         shell: bash
         run: |
           set -euo pipefail
@@ -80,7 +80,7 @@ jobs:
       - name: Upload report only
         uses: actions/upload-artifact@v4
         with:
-          name: iphone17-3-24A446-kernelcache-static-report
+          name: iphone17-3-24A446-kernelcache-remotecall-profile
           path: ${{ runner.temp }}/iphone16-kernelcache/report.json
           if-no-files-found: error
           retention-days: 7
