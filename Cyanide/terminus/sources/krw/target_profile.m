@@ -519,11 +519,12 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroMapCount = 1,
     },
     {
-        // iPhone 16 (d47ap / iPhone17,3) on iOS 27.0.1. These values come
-        // from the exact 24A446 iPhone17,3 kernelcache and the matching
-        // patchfinder derivation. Its H16 ANE path uses the H18 carrier
-        // geometry: x26 at 237/238 for reads, x24 at 93/94 for UMAX, and
-        // the two-map zero carrier with caller procedure plane 163.
+        // iPhone 16 (d47ap / iPhone17,3) on iOS 27.0.1.  The device
+        // exposes AppleH16ANEInterface, so use the H16 carrier family:
+        // x26 at 235/236 for reads, x24 at 91/92 for UMAX, and the
+        // single-map native zero carrier.  The prior row mixed H16 subtype 7
+        // with the H18 two-map carrier, which the device rejected as a bad
+        // program image before the post-store failure stage.
         .identifier = "iphone17,3-24A446",
         .machine = "iPhone17,3",
         .build = "24A446",
@@ -557,9 +558,9 @@ static const KRWTargetProfile kProfiles[] = {
         .bulkReadAckDataBase = 0xfffffff00b7f61d0ULL,
         .bulkReadAckFlavor = 5,
         .bulkReadAckCount = 12,
-        .readPostObjectLinkOffset = 0x2710,
-        .readSinkLowPlane = 237,
-        .readSinkHighPlane = 238,
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
         .hwxCPUSubtype = 7,
         .readTemplate = "read_template",
         .readTemplateSize = 65536,
@@ -569,18 +570,18 @@ static const KRWTargetProfile kProfiles[] = {
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
             "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
-        .writeLowPlane = 93,
-        .writeHighPlane = 94,
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
         .exactBindVectorOffset = 0x160,
         .exactWriteTemplate = "write_exact6_template",
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =
             "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_h18_template",
-        .zeroTemplateSize = 81920,
+        .zeroTemplate = "zero_template",
+        .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
-        .zeroMapCount = 2,
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
+        .zeroMapCount = 1,
     },
     {
         // A20 Pro (iPhone19,2) on 27.0.1.  Every kernel address below comes
