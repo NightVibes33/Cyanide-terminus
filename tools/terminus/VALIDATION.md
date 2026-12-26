@@ -7,6 +7,7 @@ The Terminus backend in Cyanide is gated by exact machine/build rows in
 | --- | --- | --- | --- |
 | iPhone 11 / 11 Pro / SE (2nd gen) | 27.2.1 | `24B156` | iPhone 11 Pro: Terminus KRW, kernel-header read, bulk session, and fast SpringBoard lookup validated. RemoteCall init is being ported to the Terminus H12 max/exact carriers; the latest build is awaiting a clean on-device run. `iPhone12,1` / `iPhone12,8` use the same A13 offsets and have allproc anchors, but have not been run in Cyanide. |
 | iPhone 17 Pro Max (`iPhone18,2`) | 27.0.1 | `24A446` | Candidate, not yet runtime-validated in Cyanide |
+| iPhone 16 (`iPhone17,3`) | 27.0.1 | `24A446` | Exact IPSW-derived KRW/process profile; RemoteCall is wired and backend-admitted. Hardware run still pending |
 
 ## Build
 
@@ -90,7 +91,7 @@ The first arm is now fast (the SpringBoard tail lookup is a few reads), but the
 H12 carrier writes still need the clean run above. If Cyanide goes to the
 background, the arm is refused by design.
 
-## iPhone 16 (iPhone17,3, 27.0.1, `24A446`) — KRW self-test only
+## iPhone 16 (iPhone17,3, 27.0.1, `24A446`) — RemoteCall profile
 
 The exact profile is `iphone17,3-24A446`. The runner downloads
 `iPhone17,3_27.0.1_24A446_Restore.ipsw`, checks the pinned IPSW SHA-256,
@@ -98,7 +99,7 @@ extracts the kernelcache, and checks the extracted kernelcache SHA-256:
 
 `fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95`
 
-The branch contains a candidate iPhone17,3-specific 39-bit VA layout for diagnostic work:
+The RemoteCall target row now uses the iPhone17,3-specific 39-bit VA layout:
 
 | Field | Value |
 | --- | --- |
@@ -112,11 +113,10 @@ The branch contains a candidate iPhone17,3-specific 39-bit VA layout for diagnos
 | thread ctid / AST | `0x4e8 / 0x42c` |
 | proc name / task guard | `0x55c / 0x604` |
 
-This is a static/implementation candidate derived from the exact kernelcache, not a
-claim that the phone has executed the path. The iPhone 16 row remains
-`TerminusSelfTest`-only in `terminus_backend.m`; normal SpringBoard RemoteCall and
-tweak application stay disabled until an on-device proof validates the complete
-consumer chain and cleanup.
+This is implementation derived from the exact kernelcache, not a claim that the
+phone has already executed the path. The next on-device run should use the
+normal Cyanide backend path; it no longer depends on `TerminusSelfTest` for
+admission.
 
 ## What is not yet ported
 
@@ -126,5 +126,6 @@ consumer chain and cleanup.
 - Cyanide offsets outside the RemoteCall/primitive set. Tweak-specific
   structures still inherit nearby iOS 26 values where no iOS 27 measurement is
   available, so individual tweaks need validation separately.
-- The other Terminus profiles (`iPad16,1`, `iPhone19,2`, `iPhone19,4`) are not
-  admitted by Cyanide until their Cyanide offsets are ported.
+- The other admitted profiles still need independent hardware runs for
+  their RemoteCall/tweak consumers; exact-build admission does not mean those
+  paths have been exercised on every device.
