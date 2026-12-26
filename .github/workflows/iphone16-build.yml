@@ -1,0 +1,63 @@
+name: Build iPhone 16 Cyanide IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - support/iphone16-ios27.0.1
+    paths:
+      - "Cyanide/**"
+      - "CyanideControls/**"
+      - "Cyanide.xcodeproj/**"
+      - "scripts/**"
+      - "build.sh"
+      - ".github/workflows/iphone16-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-iphone16:
+    name: Build unsigned iPhone 16 IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: support/iphone16-ios27.0.1
+
+      - name: Show Xcode toolchain
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+
+      - name: Build and package unsigned IPA
+        run: |
+          set -euo pipefail
+          chmod +x build.sh scripts/build.sh
+          SCHEME=Cyanide \
+          CONFIG=Release \
+          SDK=iphoneos \
+          ARCHS=arm64e \
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            ./build.sh
+          test -n "$(find build -maxdepth 1 -type f -name 'Cyanide-*.ipa' -print -quit)"
+
+      - name: Record artifact hash
+        run: |
+          set -euo pipefail
+          shasum -a 256 build/Cyanide-*.ipa | tee build/SHA256SUMS.txt
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyanide-iPhone16-24A446-unsigned
+          path: |
+            build/Cyanide-*.ipa
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
