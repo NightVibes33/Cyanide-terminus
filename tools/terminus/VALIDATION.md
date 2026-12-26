@@ -90,7 +90,7 @@ The first arm is now fast (the SpringBoard tail lookup is a few reads), but the
 H12 carrier writes still need the clean run above. If Cyanide goes to the
 background, the arm is refused by design.
 
-## iPhone 16 (iPhone17,3, 27.0.1, `24A446`) — RemoteCall profile
+## iPhone 16 (iPhone17,3, 27.0.1, `24A446`) — KRW self-test only
 
 The exact profile is `iphone17,3-24A446`. The runner downloads
 `iPhone17,3_27.0.1_24A446_Restore.ipsw`, checks the pinned IPSW SHA-256,
@@ -98,7 +98,7 @@ extracts the kernelcache, and checks the extracted kernelcache SHA-256:
 
 `fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95`
 
-The RemoteCall target row now uses the iPhone17,3-specific 39-bit VA layout:
+The branch contains a candidate iPhone17,3-specific 39-bit VA layout for diagnostic work:
 
 | Field | Value |
 | --- | --- |
@@ -112,10 +112,11 @@ The RemoteCall target row now uses the iPhone17,3-specific 39-bit VA layout:
 | thread ctid / AST | `0x4e8 / 0x42c` |
 | proc name / task guard | `0x55c / 0x604` |
 
-This is implementation derived from the exact kernelcache, not a claim that the
-phone has already executed the path. The next on-device run should use the
-normal Cyanide backend path; it no longer depends on `TerminusSelfTest` for
-admission.
+This is a static/implementation candidate derived from the exact kernelcache, not a
+claim that the phone has executed the path. The iPhone 16 row remains
+`TerminusSelfTest`-only in `terminus_backend.m`; normal SpringBoard RemoteCall and
+tweak application stay disabled until an on-device proof validates the complete
+consumer chain and cleanup.
 
 ## What is not yet ported
 
