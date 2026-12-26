@@ -1296,17 +1296,19 @@ static BOOL RCDyldSlideForAddress(const void *address, intptr_t *slideOut) {
 }
 
 /*
- * A13 / 24B156 caches the shared-region slide in the task at an offset this
- * generation's working RemoteCall record does not publish.  Discover it once
+ * The legacy 39-bit targets cache the shared-region slide in the task at an
+ * offset that is not identical across every kernel generation. Discover it
  * from the app's own dyld slide (the same value SpringBoard caches): scan the
- * task struct for that 32-bit value and install the offset in the A13 table.
- * The self task is live and the read session is open; the scan is bounded.
+ * task struct for that 32-bit value and install the offset in the active
+ * target table. The self task is live and the read session is open; the scan
+ * is bounded.
  */
-static void RCDiscoverA13TaskSharedSlideOffset(uint64_t selfTask,
-                                               uint64_t targetTask,
-                                               krw_log_block_t logger) {
-    if (KRWDuoRemoteCallCurrentTarget() !=
-            KRWDuoRemoteCallTarget24B156A13 ||
+static void RCDiscoverTaskSharedSlideOffset(uint64_t selfTask,
+                                            uint64_t targetTask,
+                                            krw_log_block_t logger) {
+    KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
+    if (target != KRWDuoRemoteCallTarget24B156A13 &&
+        target != KRWDuoRemoteCallTarget24A446IPhone16) ||
         TerminusResolvedTaskSharedSlideOffset != 0 ||
         !RCIsKernelPointer(selfTask) || !RCIsKernelPointer(targetTask)) {
         return;
@@ -1315,7 +1317,7 @@ static void RCDiscoverA13TaskSharedSlideOffset(uint64_t selfTask,
     intptr_t dyldSlide = 0;
     if (!getpidSymbol || !RCDyldSlideForAddress(getpidSymbol, &dyldSlide) ||
         dyldSlide <= 0 || (uint64_t)dyldSlide > UINT32_MAX) {
-        RCLog(logger, @"RC DUO A13 SHARED_SLIDE scan_unavailable");
+        RCLog(logger, @"RC DUO SHARED_SLIDE scan_unavailable");
         return;
     }
     uint32_t expected = (uint32_t)dyldSlide;
@@ -1334,13 +1336,13 @@ static void RCDiscoverA13TaskSharedSlideOffset(uint64_t selfTask,
             TerminusResolvedTaskSharedSlideOffset = (uint32_t)off;
             (void)KRWDuoRemoteCallOffsetsForCurrentTarget();
             RCLog(logger,
-                  @"RC DUO A13 SHARED_SLIDE offset=0x%x self=0x%x target=0x%x expected=0x%x",
+                  @"RC DUO SHARED_SLIDE offset=0x%x self=0x%x target=0x%x expected=0x%x",
                   (unsigned)off, selfValue, targetValue, expected);
             return;
         }
     }
     RCLog(logger,
-          @"RC DUO A13 SHARED_SLIDE not_found expected=0x%x selfTask=0x%016llx targetTask=0x%016llx",
+          @"RC DUO SHARED_SLIDE not_found expected=0x%x selfTask=0x%016llx targetTask=0x%016llx",
           expected, (unsigned long long)selfTask,
           (unsigned long long)targetTask);
 }
@@ -10716,7 +10718,7 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
     RCDeriveProcTaskOffset(targetProc);
     selfTask = selfProc + o->proc_task;
     targetTask = targetProc + o->proc_task;
-    RCDiscoverA13TaskSharedSlideOffset(selfTask, targetTask, logger);
+    RCDiscoverTaskSharedSlideOffset(selfTask, targetTask, logger);
     if (!RCRead32(selfTask + o->task_shared_region_slide,
                   &selfSharedCacheSlide, &operationError,
                   @"remote-call self shared-cache slide") ||
