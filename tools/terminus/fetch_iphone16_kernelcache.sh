@@ -76,6 +76,12 @@ echo "==> extracting kernelcache"
 "$IPSW_TOOL" extract --kernel --output "$EXTRACT_DIR" "$IPSW_PATH"
 
 mapfile -t KERNELS < <(find "$EXTRACT_DIR" -type f \( -iname 'kernelcache*' -o -iname '*kernel*.decompressed' \) -print | sort)
+mapfile -t RELEASE_KERNELS < <(find "$EXTRACT_DIR" -type f -iname 'kernelcache.release*' -print | sort)
+if (( ${#RELEASE_KERNELS[@]} == 1 )); then
+    # Some restore images also contain a research kernelcache. The release
+    # image is the one that matches a normal iPhone 16 boot target.
+    KERNELS=("${RELEASE_KERNELS[0]}")
+fi
 if (( ${#KERNELS[@]} == 0 )); then
     echo "error: ipsw did not produce a kernelcache under $EXTRACT_DIR" >&2
     exit 1
