@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "static-only",
+  "status": "derived",
   "machine": "iPhone17,3",
   "marketing_name": "iPhone 16",
   "os_version": "27.0.1",
@@ -10,15 +10,18 @@
     "url": "https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17%2C3_27.0.1_24A446_Restore.ipsw",
     "sha256": "fc87bb9da8c03d0154d87531950f4a170195f6663ee5208653fa7a26bafb9469"
   },
+  "kernelcache": {
+    "sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95"
+  },
   "runtime_policy": {
-    "terminus_admission": "self-test-only",
-    "process_layout": "not-derived",
-    "remote_call": "disabled",
-    "tweak_consumers": "disabled"
+    "terminus_admission": "exact-build",
+    "process_layout": "kernelcache-derived",
+    "remote_call": "wired",
+    "tweak_consumers": "backend-admitted"
   },
   "notes": [
     "This is the iPhone 16 image, not the existing iPhone18,2 / 24A446 profile.",
-    "The workflow records address-independent Mach-O and fileset facts only.",
-    "Kernel process/task offsets require separate on-device validation and are not emitted by the static report."
+    "The IPSW runner is pinned to the Apple URL and SHA-256 above; the extracted kernelcache hash is pinned in the analyzer.",
+    "RemoteCall anchors and fields are implemented from the exact 24A446 kernelcache. Hardware runtime validation is still required."
   ]
 }
