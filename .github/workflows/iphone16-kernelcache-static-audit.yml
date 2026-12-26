@@ -1,0 +1,86 @@
+name: iPhone 16 kernelcache static audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/iphone16-kernelcache-static-audit.yml"
+      - "tools/terminus/fetch_iphone16_kernelcache.sh"
+      - "tools/terminus/analyze_kernelcache.py"
+      - "tools/terminus/inputs/iphone17,3-24a446.json"
+
+permissions:
+  contents: read
+
+jobs:
+  kernelcache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PROFILE: tools/terminus/inputs/iphone17,3-24a446.json
+      IPSW_TOOL_VERSION: "3.1.730"
+
+    steps:
+      - name: Check out the exact branch revision
+        uses: actions/checkout@v4
+
+      - name: Load pinned firmware identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$PROFILE"
+          jq -r '
+            "DEVICE=" + .machine,
+            "OS_VERSION=" + .os_version,
+            "BUILD=" + .build,
+            "IPSW_NAME=" + .ipsw.filename,
+            "IPSW_URL=" + .ipsw.url,
+            "IPSW_SHA256=" + .ipsw.sha256
+          ' "$PROFILE" >> "$GITHUB_ENV"
+
+      - name: Install pinned ipsw CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin_dir="$RUNNER_TEMP/ipsw-bin"
+          mkdir -p "$bin_dir"
+          archive="$RUNNER_TEMP/ipsw.tar.gz"
+          url="https://github.com/blacktop/ipsw/releases/download/v${IPSW_TOOL_VERSION}/ipsw_${IPSW_TOOL_VERSION}_linux_x86_64.tar.gz"
+          curl --fail --location --retry 4 --retry-all-errors "$url" --output "$archive"
+          tar -xzf "$archive" -C "$bin_dir"
+          ipsw_bin="$(find "$bin_dir" -type f -name ipsw -perm -u+x -print -quit)"
+          test -n "$ipsw_bin"
+          install -m 0755 "$ipsw_bin" "$RUNNER_TEMP/ipsw"
+          "$RUNNER_TEMP/ipsw" version
+
+      - name: Download and extract exact kernelcache
+        id: fetch
+        shell: bash
+        env:
+          OUT_DIR: ${{ runner.temp }}/iphone16-kernelcache
+          IPSW_TOOL: ${{ runner.temp }}/ipsw
+        run: |
+          set -euo pipefail
+          chmod +x tools/terminus/fetch_iphone16_kernelcache.sh
+          tools/terminus/fetch_iphone16_kernelcache.sh
+
+      - name: Produce static kernelcache report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/terminus/analyze_kernelcache.py \
+            "${{ steps.fetch.outputs.kernelcache_path }}" \
+            --device "$DEVICE" \
+            --os-version "$OS_VERSION" \
+            --build "$BUILD" \
+            --ipsw-name "$IPSW_NAME" \
+            --ipsw-sha256 "$IPSW_SHA256" \
+            --output "$RUNNER_TEMP/iphone16-kernelcache/report.json"
+
+      - name: Upload report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone17-3-24A446-kernelcache-static-report
+          path: ${{ runner.temp }}/iphone16-kernelcache/report.json
+          if-no-files-found: error
+          retention-days: 7

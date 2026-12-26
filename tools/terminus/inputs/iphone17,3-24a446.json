@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "static-only",
+  "machine": "iPhone17,3",
+  "marketing_name": "iPhone 16",
+  "os_version": "27.0.1",
+  "build": "24A446",
+  "ipsw": {
+    "filename": "iPhone17,3_27.0.1_24A446_Restore.ipsw",
+    "url": "https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17%2C3_27.0.1_24A446_Restore.ipsw",
+    "sha256": "fc87bb9da8c03d0154d87531950f4a170195f6663ee5208653fa7a26bafb9469"
+  },
+  "runtime_policy": {
+    "terminus_admission": "self-test-only",
+    "process_layout": "not-derived",
+    "remote_call": "disabled",
+    "tweak_consumers": "disabled"
+  },
+  "notes": [
+    "This is the iPhone 16 image, not the existing iPhone18,2 / 24A446 profile.",
+    "The workflow records address-independent Mach-O and fileset facts only.",
+    "Kernel process/task offsets require separate on-device validation and are not emitted by the static report."
+  ]
+}
