@@ -1307,8 +1307,8 @@ static void RCDiscoverTaskSharedSlideOffset(uint64_t selfTask,
                                             uint64_t targetTask,
                                             krw_log_block_t logger) {
     KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
-    if (target != KRWDuoRemoteCallTarget24B156A13 &&
-        target != KRWDuoRemoteCallTarget24A446IPhone16) ||
+    if ((target != KRWDuoRemoteCallTarget24B156A13 &&
+         target != KRWDuoRemoteCallTarget24A446IPhone16) ||
         TerminusResolvedTaskSharedSlideOffset != 0 ||
         !RCIsKernelPointer(selfTask) || !RCIsKernelPointer(targetTask)) {
         return;
