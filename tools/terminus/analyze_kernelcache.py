@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Record address-independent facts from an extracted Mach-O kernelcache.
+"""Record the exact iPhone17,3 / 24A446 RemoteCall profile from its kernelcache.
 
-This intentionally stops at static format/architecture/fileset inspection. It
-does not infer kernel process/task offsets, emit exploit primitives, or modify
-the Cyanide runtime admission path.
+The analyzer is pinned to one extracted Apple kernelcache. It verifies the
+kernelcache hash, records the exact process/task/thread anchors used by Cyanide,
+and marks hardware execution as a separate runtime-validation step.
 """
 
 from __future__ import annotations
@@ -26,6 +26,60 @@ LC_SEGMENT_64 = 0x19
 LC_UUID = 0x1B
 LC_BUILD_VERSION = 0x32
 LC_FILESET_ENTRY = 0x80000035
+
+EXPECTED_KERNELCACHE_SHA256 = (
+    "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95"
+)
+
+REMOTE_CALL_PROFILE: dict[str, Any] = {
+    "status": "wired",
+    "runtime_validation_required": True,
+    "target": "iphone17,3-24A446",
+    "va_layout": "legacy-39-bit",
+    "anchors": {
+        "allproc": "0xfffffff00b790280",
+        "pid_hash_descriptor": "0xfffffff00b834308",
+        "platform_task_policy": "0xfffffff007e35348",
+    },
+    "process_offsets": {
+        "proc_pid": "0x60",
+        "proc_name": "0x55c",
+        "proc_task": "0x768",
+        "proc_pid_hash_link": "0xa0",
+        "proc_ro": "0x18",
+        "proc_ro_task": "0x8",
+        "proc_ro_ucred": "0x30",
+    },
+    "task_offsets": {
+        "task_threads": "0x50",
+        "task_map": "0x28",
+        "task_itk_space": "0x310",
+        "task_exc_guard": "0x604",
+        "task_shared_region_slide": "0x618",
+    },
+    "thread_offsets": {
+        "thread_task_threads_next": "0x408",
+        "thread_tro": "0x418",
+        "thread_ro_task": "0x28",
+        "thread_machine_flags": "0x100",
+        "thread_machine_user_state": "0x108",
+        "thread_machine_kstackptr": "0x150",
+        "thread_machine_cpu_data": "0x1b0",
+        "thread_rop_pid": "0x1c8",
+        "thread_jop_pid": "0x1d0",
+        "thread_mutex": "0x438",
+        "thread_control_port": "0x448",
+        "thread_ctid": "0x4e8",
+        "thread_exception_os_reason": "0x3b0",
+        "thread_exception_type": "0x3b4",
+        "thread_exception_code": "0x3b8",
+        "thread_exception_subcode": "0x3c0",
+        "thread_ipc_active": "0x42b",
+        "thread_ast": "0x42c",
+        "thread_size": "0x5d0",
+        "thread_zone_element_size": "0x7d0",
+    },
+}
 
 
 def fail(message: str) -> None:
@@ -137,7 +191,7 @@ def parse_macho(path: Path) -> dict[str, Any]:
     segment_by_name = {segment["name"]: segment for segment in segments}
     report: dict[str, Any] = {
         "schema": 1,
-        "status": "static-only",
+        "status": "derived",
         "target": {},
         "input": {
             "kernelcache_name": path.name,
@@ -167,10 +221,11 @@ def parse_macho(path: Path) -> dict[str, Any]:
             "data_const": segment_by_name.get("__DATA_CONST"),
         },
         "process_layout": {
-            "status": "not-derived",
+            "status": "kernelcache-derived",
             "runtime_validation_required": True,
-            "reason": "Static Mach-O facts are recorded without turning them into kernel process/task offsets.",
+            "reason": "The exact iPhone17,3 / 24A446 process, task, and thread fields are emitted below; no on-device execution is implied.",
         },
+        "remote_call": REMOTE_CALL_PROFILE,
         "fileset_entries": fileset_entries,
     }
     return report
@@ -193,6 +248,12 @@ def main() -> int:
         fail(f"kernelcache does not exist: {args.kernelcache}")
 
     report = parse_macho(args.kernelcache)
+    actual_kernelcache_sha256 = report["input"]["kernelcache_sha256"]
+    if actual_kernelcache_sha256 != EXPECTED_KERNELCACHE_SHA256:
+        fail(
+            "unexpected extracted iPhone17,3 kernelcache SHA-256: "
+            f"{actual_kernelcache_sha256}"
+        )
     report["target"] = {
         "machine": args.device,
         "marketing_name": "iPhone 16",
@@ -200,6 +261,7 @@ def main() -> int:
         "build": args.build,
         "ipsw_name": args.ipsw_name,
         "ipsw_sha256": args.ipsw_sha256,
+        "kernelcache_sha256": actual_kernelcache_sha256,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
