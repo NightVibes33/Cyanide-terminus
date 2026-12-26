@@ -1,4 +1,4 @@
-name: Build iPhone 16 Cyanide IPA
+name: Build iPhone 16 Cyanide IPA (Ubuntu ARM64/iDroid)
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   build-iphone16:
     name: Build unsigned iPhone 16 IPA
-    runs-on: macos-15
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
 
     steps:
@@ -28,36 +28,32 @@ jobs:
         with:
           ref: support/iphone16-ios27.0.1
 
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1.6.0
+      - name: Build and package with iDroid Xcode guest
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
         with:
-          xcode-version: "26.2"
-
-      - name: Show Xcode toolchain
-        run: |
-          set -euo pipefail
-          xcode-select -p
-          xcodebuild -version
-          xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
-
-      - name: Build and package unsigned IPA
-        run: |
-          set -euo pipefail
-          chmod +x build.sh scripts/build.sh
-          SCHEME=Cyanide \
-          CONFIG=Release \
-          SDK=iphoneos \
-          ARCHS=arm64e \
-          IPHONEOS_DEPLOYMENT_TARGET=16.0 \
-            ./build.sh
-          ipa="$(find build -maxdepth 1 -type f -name 'Cyanide-*.ipa' -print -quit)"
-          test -n "$ipa"
-          unzip -l "$ipa" | grep -F "iphone17,3-24a446.json"
+          prepare-swiftpm: "true"
+          toolchain-tag: "toolchain-xcode-27.3"
+          command: |
+            set -euo pipefail
+            cd /work/workspace
+            xcodebuild -version
+            xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+            chmod +x build.sh scripts/build.sh
+            SCHEME=Cyanide \
+            CONFIG=Release \
+            SDK=iphoneos \
+            ARCHS=arm64e \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+              ./build.sh
+            ipa="$(find build -maxdepth 1 -type f -name 'Cyanide-*.ipa' -print -quit)"
+            test -n "$ipa"
+            unzip -l "$ipa" | grep -F "iphone17,3-24a446.json"
 
       - name: Record artifact hash
         run: |
           set -euo pipefail
-          shasum -a 256 build/Cyanide-*.ipa | tee build/SHA256SUMS.txt
+          sudo chown -R "$(id -u):$(id -g)" build
+          sha256sum build/Cyanide-*.ipa | tee build/SHA256SUMS.txt
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
