@@ -9716,16 +9716,29 @@ void settings_register_defaults(void)
         [defaults setBool:YES forKey:kSettingsA18ShapeThreeGBMigration];
         [defaults synchronize];
     }
-    // One-time on iOS 27: SpringBoard Tools isn't adapted to it yet, so turn
-    // off a persisted "on". Turning it back on afterwards is respected.
-    static NSString * const kSettingsSBToolsOffIOS27Migration =
-        @"cyanide.sbtools.offIOS27.v1";
-    if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 &&
-        ![defaults boolForKey:kSettingsSBToolsOffIOS27Migration]) {
-        [defaults setBool:NO forKey:kSettingsSBToolsWithTweaks];
-        [defaults setBool:YES forKey:kSettingsSBToolsOffIOS27Migration];
+    // iPhone 16 / iOS 27.0.1 has a validated Terminus KRW profile and
+    // SpringBoard RemoteCall path. Do not apply the old blanket iOS 27
+    // disable migration to this exact target; enable the SpringBoard Tools
+    // control once so an upgrade from the earlier gated build exposes it.
+    static NSString * const kSettingsSBToolsIPhone16EnableMigration =
+        @"cyanide.sbtools.enableIPhone16.v1";
+    char settingsMachine[64] = {0};
+    char settingsBuild[64] = {0};
+    size_t settingsMachineLen = sizeof(settingsMachine);
+    size_t settingsBuildLen = sizeof(settingsBuild);
+    BOOL exactIPhone16 =
+        sysctlbyname("hw.machine", settingsMachine, &settingsMachineLen,
+                     NULL, 0) == 0 &&
+        sysctlbyname("kern.osversion", settingsBuild, &settingsBuildLen,
+                     NULL, 0) == 0 &&
+        strcmp(settingsMachine, "iPhone17,3") == 0 &&
+        strcmp(settingsBuild, "24A446") == 0;
+    if (exactIPhone16 &&
+        ![defaults boolForKey:kSettingsSBToolsIPhone16EnableMigration]) {
+        [defaults setBool:YES forKey:kSettingsSBToolsWithTweaks];
+        [defaults setBool:YES forKey:kSettingsSBToolsIPhone16EnableMigration];
         [defaults synchronize];
-        printf("[SETTINGS] SpringBoard Tools turned off (not adapted to iOS 27 yet)\n");
+        printf("[SETTINGS] SpringBoard Tools enabled for iPhone17,3/24A446\n");
     }
     // One-time: the single "Dock extra horizontal" padding became separate
     // left/right sliders. Seed both new keys from any persisted old value so an
