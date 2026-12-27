@@ -104,8 +104,7 @@ static BOOL RCIsOldKernelVALayout(void) {
     KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
     return target == KRWDuoRemoteCallTarget24A446H18Phone16 ||
         target == KRWDuoRemoteCallTarget24A446IPhone16 ||
-        target == KRWDuoRemoteCallTarget24B156A13 ||
-        target == KRWDuoRemoteCallTarget24A446iPhone16;
+        target == KRWDuoRemoteCallTarget24B156A13;
 }
 static uint64_t RCVAMask(void) {
     return RCIsOldKernelVALayout() ? 0x7fffffffffULL : kDuoVAMask;
@@ -6882,9 +6881,29 @@ static BOOL RCSetExceptionPortWithTRODance(
             ownerCtid]);
         goto cleanup;
     }
-    if (dummyMutex != 0) {
+
+    /* Wait for the dummy mutex to clear. On iPhone 16 (H18), SpringBoard
+     * activity often holds this mutex during initialization. */
+    BOOL observedSafeMutex = NO;
+    for (unsigned attempt = 1; attempt <= 100; ++attempt) {
+        if (!RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
+                      &dummyMutex, error, @"initial dummy TRO mutex")) {
+            goto cleanup;
+        }
+        if (dummyMutex == 0) {
+            observedSafeMutex = YES;
+            break;
+        }
+        if (attempt % 20 == 0) {
+            RCLog(logger, @"RC DUO ARM mutex_wait attempt=%u value=0x%016llx",
+                  attempt, dummyMutex);
+        }
+        usleep(50000); // 50ms * 100 = 5s total patience
+    }
+
+    if (!observedSafeMutex) {
         if (error) *error = RCError(49, [NSString stringWithFormat:
-            @"dummy TRO mutex was not initially clear: 0x%016llx",
+            @"dummy TRO mutex was not initially clear after 5s: 0x%016llx",
             dummyMutex]);
         goto cleanup;
     }
