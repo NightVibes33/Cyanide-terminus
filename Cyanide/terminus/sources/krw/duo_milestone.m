@@ -10774,29 +10774,29 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
     const uint64_t astBitForSelection =
         (uint64_t)RCASTGuard << ((o->thread_ast & 7U) * 8U);
     BOOL cleanThreadSelected = NO;
-    uint64_t candidateThread = targetThread;
-    uint64_t candidateExpectedPrev = targetExpectedPrev;
+    uint64_t selectionThread = targetThread;
+    uint64_t selectionExpectedPrev = targetExpectedPrev;
     for (unsigned candidateIndex = 0;
-         candidateIndex < 64 && candidateThread;
+         candidateIndex < 64 && selectionThread;
          ++candidateIndex) {
         uint64_t candidateASTWord = 0;
-        if (!RCRead64(candidateThread + astWordOffsetForSelection,
+        if (!RCRead64(selectionThread + astWordOffsetForSelection,
                       &candidateASTWord, &operationError,
                       @"SpringBoard candidate AST")) {
             goto cleanup;
         }
         if ((candidateASTWord & astBitForSelection) == 0) {
-            targetThread = candidateThread;
-            targetExpectedPrev = candidateExpectedPrev;
+            targetThread = selectionThread;
+            targetExpectedPrev = selectionExpectedPrev;
             cleanThreadSelected = YES;
             break;
         }
 
         RCLog(logger,
               @"RC DUO TARGET_SELECT skip thread=0x%016llx ast=0x%016llx reason=AST_GUARD",
-              candidateThread, candidateASTWord);
+              selectionThread, candidateASTWord);
         uint64_t nextThread = 0;
-        if (!RCReadPointer(candidateThread + o->thread_task_threads,
+        if (!RCReadPointer(selectionThread + o->thread_task_threads,
                            &nextThread, &operationError,
                            @"SpringBoard next thread")) {
             goto cleanup;
@@ -10805,8 +10805,8 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
             RCCanonicalize(nextThread) == RCCanonicalize(targetListHead)) {
             break;
         }
-        candidateExpectedPrev = candidateThread;
-        candidateThread = nextThread;
+        selectionExpectedPrev = selectionThread;
+        selectionThread = nextThread;
     }
     if (!cleanThreadSelected) {
         operationError = RCError(63,
