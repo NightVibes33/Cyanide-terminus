@@ -387,7 +387,6 @@ static const NSInteger kSecAutomationBanners = SectionAutomationBanners;
                                           isNew:YES];
         floatingDock.settingsSection = kSecFloatingDock;
         floatingDock.unstableWarning = @"Uses SpringBoard's private Dock controllers in memory. If the Dock looks wrong, turn it off or respring.";
-        if (iosMajor >= 27) floatingDock.installDisabledReason = @"Not adapted to iOS 27 yet.";
 
         Package *lockedPreviews = [[Package alloc] initWithIdentifier:@"com.darksword.locked-previews"
                                            name:@"Locked App Previews"
@@ -570,7 +569,7 @@ static const NSInteger kSecAutomationBanners = SectionAutomationBanners;
 
             [[Package alloc] initWithIdentifier:@"com.lara.springboard-tools"
                                            name:@"SpringBoard Tools"
-                               shortDescription:iosMajor >= 27 ? @"Not adapted to iOS 27 yet" : @"Your dock, folder and Control Center look"
+                               shortDescription:@"Your dock, folder and Control Center look"
                                 longDescription:@"Applies the look set in Settings → Lara → SpringBoard Tools (dock, folders, Control Center, notifications, app switcher) together with the other tweaks, so it comes back with Apply Tweaks after a respring."
                                         version:version
                                          author:@"kolbicz"
