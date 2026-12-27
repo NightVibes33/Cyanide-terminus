@@ -447,7 +447,7 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
         }
         if (TerminusResolvedProcTaskOffset) {
-            offsets.proc_task = 0x8;
+            offsets.proc_task = 0x0;
         }
         if (TerminusResolvedThreadTROOffset) {
             offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
