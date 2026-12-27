@@ -418,7 +418,7 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.platform_task_policy = UINT64_C(0xfffffff007e35348);
             offsets.proc_ro_ucred = 0x30;
             offsets.proc_name = 0x56d;
-            offsets.proc_task = 0xe38;
+            offsets.proc_task = 0x770;
             offsets.proc_pid_hash_link = 0xa0;
             offsets.task_exc_guard = 0x614;
             offsets.task_shared_region_slide = 0x618;
@@ -433,7 +433,7 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.thread_mach_exc_code = 0x3c0;
             offsets.thread_mach_exc_subcode = 0x3c8;
             offsets.thread_ipc_active = 0x433;
-            offsets.thread_ast = 0x434;
+            offsets.thread_ast = 0x444;
             offsets.thread_size = 0x6b8;
             offsets.thread_zone_element_size = 0x7d0;
         });
