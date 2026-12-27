@@ -1,0 +1,63 @@
+name: Build Terminus Demo iPhone 16 IPA (Ubuntu ARM64/iDroid)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - support/iphone16-terminus-demo
+    paths:
+      - "TerminusDemo/**"
+      - "Cyanide/terminus/**"
+      - ".github/workflows/terminus-demo-iphone16-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-terminus-demo:
+    name: Build unsigned Terminus Demo IPA
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: support/iphone16-terminus-demo
+
+      - name: Build and package with iDroid Xcode guest
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
+        with:
+          prepare-swiftpm: "true"
+          toolchain-tag: "toolchain-xcode-27.3"
+          command: |
+            set -euo pipefail
+            cd /work/workspace
+            xcodebuild -version
+            xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+            rm -rf DemoBuild build
+            xcodebuild               -project TerminusDemo/Demo.xcodeproj               -scheme Demo               -configuration Release               -sdk iphoneos               -arch arm64e               -destination generic/platform=iOS               IPHONEOS_DEPLOYMENT_TARGET=16.0               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               CONFIGURATION_BUILD_DIR="$PWD/DemoBuild"
+            test -d DemoBuild/Demo.app
+            mkdir -p build/Payload
+            cp -R DemoBuild/Demo.app build/Payload/TerminusDemo.app
+            (
+              cd build
+              zip -qry TerminusDemo-iPhone16-24A446-unsigned.ipa Payload
+            )
+            test -f build/TerminusDemo-iPhone16-24A446-unsigned.ipa
+
+      - name: Record artifact hash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build
+          sha256sum build/TerminusDemo-iPhone16-24A446-unsigned.ipa | tee build/SHA256SUMS.txt
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerminusDemo-iPhone16-24A446-unsigned
+          path: |
+            build/TerminusDemo-iPhone16-24A446-unsigned.ipa
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
