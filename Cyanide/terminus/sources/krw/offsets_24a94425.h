@@ -417,7 +417,7 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b834308);
             offsets.platform_task_policy = UINT64_C(0xfffffff007e35348);
             offsets.proc_ro_ucred = 0x30;
-            offsets.proc_name = 0x56d;
+            offsets.proc_name = 0x380;
             offsets.proc_task = 0x0;
             offsets.proc_pid_hash_link = 0xa0;
             offsets.task_exc_guard = 0x614;
