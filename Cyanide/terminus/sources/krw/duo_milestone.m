@@ -10762,6 +10762,57 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
          * the task's thread-list head address). */
         targetExpectedPrev = firstThread;
     }
+
+    /*
+     * SpringBoard can legitimately have AST_GUARD pending on the first
+     * non-main worker selected by the list order. That is not our guard and
+     * must never be cleared. Walk the live thread list to the next candidate
+     * instead; the existing owner/task/predecessor checks below still prove
+     * the selected thread belongs to SpringBoard before any write occurs.
+     */
+    const uint64_t astWordOffsetForSelection = o->thread_ast & ~7U;
+    const uint64_t astBitForSelection =
+        (uint64_t)RCASTGuard << ((o->thread_ast & 7U) * 8U);
+    BOOL cleanThreadSelected = NO;
+    uint64_t candidateThread = targetThread;
+    uint64_t candidateExpectedPrev = targetExpectedPrev;
+    for (unsigned candidateIndex = 0;
+         candidateIndex < 64 && candidateThread;
+         ++candidateIndex) {
+        uint64_t candidateASTWord = 0;
+        if (!RCRead64(candidateThread + astWordOffsetForSelection,
+                      &candidateASTWord, &operationError,
+                      @"SpringBoard candidate AST")) {
+            goto cleanup;
+        }
+        if ((candidateASTWord & astBitForSelection) == 0) {
+            targetThread = candidateThread;
+            targetExpectedPrev = candidateExpectedPrev;
+            cleanThreadSelected = YES;
+            break;
+        }
+
+        RCLog(logger,
+              @"RC DUO TARGET_SELECT skip thread=0x%016llx ast=0x%016llx reason=AST_GUARD",
+              candidateThread, candidateASTWord);
+        uint64_t nextThread = 0;
+        if (!RCReadPointer(candidateThread + o->thread_task_threads,
+                           &nextThread, &operationError,
+                           @"SpringBoard next thread")) {
+            goto cleanup;
+        }
+        if (!nextThread ||
+            RCCanonicalize(nextThread) == RCCanonicalize(targetListHead)) {
+            break;
+        }
+        candidateExpectedPrev = candidateThread;
+        candidateThread = nextThread;
+    }
+    if (!cleanThreadSelected) {
+        operationError = RCError(63,
+            @"SpringBoard had no clean thread available for RemoteCall");
+        goto cleanup;
+    }
     if (!RCReadPointer(targetThread + o->thread_t_tro, &targetTro,
                        &operationError, @"SpringBoard thread_ro") ||
         !RCReadPointer(targetThread + o->thread_task_threads + 8,
