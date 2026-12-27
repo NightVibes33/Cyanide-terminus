@@ -6866,15 +6866,14 @@ static BOOL RCSetExceptionPortWithTRODance(
     readSessionOpen = YES;
     if (!RCResolvePortKobject(selfTask, wakeMach, &wakeThread, error) ||
         !RCRead32(wakeThread + o->thread_ctid, &ownerCtid, error,
-                  @"dedicated mutex-wake owner ctid") ||
-        !RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
-                  &dummyMutex, error, @"initial dummy TRO mutex")) {
+                  @"dedicated mutex-wake owner ctid")) {
         if (error && !*error) *error = RCError(49,
             @"dedicated mutex wake thread did not become ready");
         goto cleanup;
     }
     if (!RCReadSessionEnd(error, @"TRO wake resolution")) goto cleanup;
     readSessionOpen = NO;
+
     if (ownerCtid == 0 || ownerCtid >= UINT32_C(0x40000000)) {
         if (error) *error = RCError(49, [NSString stringWithFormat:
             @"wake owner CTID 0x%x does not satisfy max-store ordering",
@@ -6885,6 +6884,7 @@ static BOOL RCSetExceptionPortWithTRODance(
     /* Wait for the dummy mutex to clear. On iPhone 16 (H18), SpringBoard
      * activity often holds this mutex during initialization. */
     BOOL observedSafeMutex = NO;
+    uint64_t dummyMutex = 0;
     for (unsigned attempt = 1; attempt <= 100; ++attempt) {
         if (!RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
                       &dummyMutex, error, @"initial dummy TRO mutex")) {
