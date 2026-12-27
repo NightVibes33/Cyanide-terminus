@@ -10784,15 +10784,13 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
         if (!RCReadPointer(firstThread + o->thread_task_threads, &secondThread,
                            &operationError, @"SpringBoard second thread") ||
             !secondThread) {
-            if (!operationError) operationError = RCError(41,
-                @"SpringBoard has no non-main target thread");
-            goto cleanup;
+            RCLog(logger, @"RC DUO TARGET_SELECT fallback=main_thread reason=no_second_thread");
+            targetThread = firstThread;
+            targetExpectedPrev = targetListHead;
+        } else {
+            targetThread = secondThread;
+            targetExpectedPrev = firstThread;
         }
-        targetThread = secondThread;
-        /* This kernel's thread_task_threads prev link stores the previous
-         * thread pointer for non-first threads (the first thread's prev is
-         * the task's thread-list head address). */
-        targetExpectedPrev = firstThread;
     }
 
     /*
