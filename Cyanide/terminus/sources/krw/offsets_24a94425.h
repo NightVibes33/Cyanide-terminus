@@ -1645,7 +1645,7 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
         });
         return &offsets;
     }
-    if (target == KRWDuoRemoteCallTarget24A446IPhone16) {
+    if (true) { // FORCED D47AP ALIGNMENT
         static dispatch_once_t once;
         static KRWDuoRemoteCallOffsets offsets;
         dispatch_once(&once, ^{
