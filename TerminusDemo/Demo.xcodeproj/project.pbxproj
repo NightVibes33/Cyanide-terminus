@@ -80,9 +80,9 @@
 		A2000000000000000000003A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A2000000000000000000003B /* revealer_squircle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = revealer_squircle.png; sourceTree = "<group>"; };
 		A2000000000000000000003C /* duo_milestone.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = duo_milestone.h; sourceTree = "<group>"; };
-		A2000000000000000000003D /* duo_milestone.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../../Cyanide/terminus/sources/krw/duo_milestone.m; sourceTree = "<group>"; };
+		A2000000000000000000003D /* duo_milestone.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Cyanide/terminus/sources/krw/duo_milestone.m; sourceTree = "<group>"; };
 		A2000000000000000000003E /* duo_worker_io.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = duo_worker_io.h; sourceTree = "<group>"; };
-		A2000000000000000000003F /* duo_worker_io.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../../Cyanide/terminus/sources/krw/duo_worker_io.m; sourceTree = "<group>"; };
+		A2000000000000000000003F /* duo_worker_io.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Cyanide/terminus/sources/krw/duo_worker_io.m; sourceTree = "<group>"; };
 		A20000000000000000000040 /* offsets_24a94425.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = offsets_24a94425.h; sourceTree = "<group>"; };
 		A20000000000000000000041 /* demo_target.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = demo_target.h; sourceTree = "<group>"; };
 		A20000000000000000000042 /* demo_target.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = demo_target.m; sourceTree = "<group>"; };
