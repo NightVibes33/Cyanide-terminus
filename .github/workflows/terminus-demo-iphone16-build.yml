@@ -36,7 +36,7 @@ jobs:
             xcodebuild -version
             xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
             rm -rf DemoBuild build
-            xcodebuild               -project TerminusDemo/Demo.xcodeproj               -scheme Demo               -configuration Release               -sdk iphoneos               -arch arm64e               -destination generic/platform=iOS               IPHONEOS_DEPLOYMENT_TARGET=16.0               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               CONFIGURATION_BUILD_DIR="$PWD/DemoBuild"
+            xcodebuild               -project TerminusDemo/Demo.xcodeproj               -scheme Demo               -configuration Release               -sdk iphoneos               -destination generic/platform=iOS               IPHONEOS_DEPLOYMENT_TARGET=16.0               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               CONFIGURATION_BUILD_DIR="$PWD/DemoBuild"
             test -d DemoBuild/Demo.app
             mkdir -p build/Payload
             cp -R DemoBuild/Demo.app build/Payload/TerminusDemo.app
