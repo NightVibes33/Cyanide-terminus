@@ -104,7 +104,8 @@ static BOOL RCIsOldKernelVALayout(void) {
     KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
     return target == KRWDuoRemoteCallTarget24A446H18Phone16 ||
         target == KRWDuoRemoteCallTarget24A446IPhone16 ||
-        target == KRWDuoRemoteCallTarget24B156A13;
+        target == KRWDuoRemoteCallTarget24B156A13 ||
+        target == KRWDuoRemoteCallTarget24A446iPhone16;
 }
 static uint64_t RCVAMask(void) {
     return RCIsOldKernelVALayout() ? 0x7fffffffffULL : kDuoVAMask;
@@ -441,14 +442,25 @@ static BOOL RCDuoIssueMutexWake(RCDuoMutexWakeContext *context,
     RCLog(logger, @"RC DUO IO phase=mutex-wake state=begin owner=dedicated-thread");
     atomic_store_explicit(&context->phase, RCDuoMutexWakeRun,
                           memory_order_release);
-    for (unsigned tick = 0; tick < 500; ++tick) {
+    
+    BOOL released = NO;
+    int kr = KERN_FAILURE;
+    
+    for (unsigned tick = 0; tick < 100; ++tick) {
         if (atomic_load_explicit(&context->phase, memory_order_acquire) ==
-            RCDuoMutexWakeDone) break;
-        usleep(10000);
+            RCDuoMutexWakeDone) {
+            released = YES;
+            break;
+        }
+        usleep(50000); // 50ms * 100 = 5 seconds
+        
+        // Log every second to show we are still waiting
+        if (tick % 20 == 0 && tick > 0) {
+            RCLog(logger, @"RC DUO IO phase=mutex-wake state=waiting tick=%u", tick);
+        }
     }
-    int phase = atomic_load_explicit(&context->phase, memory_order_acquire);
-    int kr = atomic_load_explicit(&context->result, memory_order_relaxed);
-    BOOL released = phase == RCDuoMutexWakeDone;
+    
+    kr = atomic_load_explicit(&context->result, memory_order_relaxed);
     if (wakeThreadReleased) *wakeThreadReleased = released;
     RCLog(logger,
         @"RC DUO IO phase=mutex-wake state=done result=0x%x released=%d",
