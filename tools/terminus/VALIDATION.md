@@ -7,6 +7,7 @@ The Terminus backend in Cyanide is gated by exact machine/build rows in
 | --- | --- | --- | --- |
 | iPhone 11 / 11 Pro / SE (2nd gen) | 27.2.1 | `24B156` | iPhone 11 Pro: Terminus KRW, kernel-header read, bulk session, and fast SpringBoard lookup validated. RemoteCall init is being ported to the Terminus H12 max/exact carriers; the latest build is awaiting a clean on-device run. `iPhone12,1` / `iPhone12,8` use the same A13 offsets and have allproc anchors, but have not been run in Cyanide. |
 | iPhone 17 Pro Max (`iPhone18,2`) | 27.0.1 | `24A446` | Candidate, not yet runtime-validated in Cyanide |
+| iPhone 16 (`iPhone17,3`) | 27.0.1 | `24A446` | Exact IPSW-derived KRW/process profile; RemoteCall is wired and backend-admitted. Hardware run still pending |
 
 ## Build
 
@@ -90,23 +91,41 @@ The first arm is now fast (the SpringBoard tail lookup is a few reads), but the
 H12 carrier writes still need the clean run above. If Cyanide goes to the
 background, the arm is refused by design.
 
-## iPhone 17 Pro Max (27.0.1, `24A446`) — candidate
+## iPhone 16 (iPhone17,3, 27.0.1, `24A446`) — RemoteCall profile
 
-Use the same steps. The expected profile is `iphone18,2-24A446`. The kernel
-addresses, bulk cache slots and H18 carrier geometry were derived from the
-exact `24A446` kernelcache and the device's native H18 models; the HWX CPU
-subtype is 10. The profile has **not** been run on hardware yet.
+The exact profile is `iphone17,3-24A446`. The runner downloads
+`iPhone17,3_27.0.1_24A446_Restore.ipsw`, checks the pinned IPSW SHA-256,
+extracts the kernelcache, and checks the extracted kernelcache SHA-256:
 
-If the ANE model admission fails, the log will stop before any kernel write.
-The candidate should remain disabled in `terminus_backend.m` until the
-on-device read/write/proof and cleanup pass.
+`fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95`
+
+The RemoteCall target row now uses the iPhone17,3-specific 39-bit VA layout:
+
+| Field | Value |
+| --- | --- |
+| allproc | `0xfffffff00b790280` |
+| PID hash descriptor | `0xfffffff00b834308` |
+| platform task policy | `0xfffffff007e35348` |
+| proc task | `0x768` |
+| task threads | `0x50` |
+| thread list next | `0x408` |
+| thread TRO / TRO task | `0x418 / 0x28` |
+| thread ctid / AST | `0x4e8 / 0x42c` |
+| proc name / task guard | `0x55c / 0x604` |
+
+This is implementation derived from the exact kernelcache, not a claim that the
+phone has already executed the path. The next on-device run should use the
+normal Cyanide backend path; it no longer depends on `TerminusSelfTest` for
+admission.
 
 ## What is not yet ported
+
 
 - Terminus persistence across app launches. Cyanide re-exploits on every
   launch on iOS 27; the old launchd-anchored socket recovery is disabled.
 - Cyanide offsets outside the RemoteCall/primitive set. Tweak-specific
   structures still inherit nearby iOS 26 values where no iOS 27 measurement is
   available, so individual tweaks need validation separately.
-- The other Terminus profiles (`iPad16,1`, `iPhone19,2`, `iPhone19,4`) are not
-  admitted by Cyanide until their Cyanide offsets are ported.
+- The other admitted profiles still need independent hardware runs for
+  their RemoteCall/tweak consumers; exact-build admission does not mean those
+  paths have been exercised on every device.

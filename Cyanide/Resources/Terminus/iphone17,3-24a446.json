@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "status": "derived",
+  "machine": "iPhone17,3",
+  "marketing_name": "iPhone 16",
+  "os_version": "27.0.1",
+  "build": "24A446",
+  "ipsw": {
+    "filename": "iPhone17,3_27.0.1_24A446_Restore.ipsw",
+    "url": "https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17%2C3_27.0.1_24A446_Restore.ipsw",
+    "sha256": "fc87bb9da8c03d0154d87531950f4a170195f6663ee5208653fa7a26bafb9469"
+  },
+  "kernelcache": {
+    "sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95"
+  },
+  "runtime_policy": {
+    "terminus_admission": "exact-build",
+    "process_layout": "kernelcache-derived",
+    "remote_call": "wired",
+    "tweak_consumers": "backend-admitted"
+  },
+  "bundle_contents": {
+    "cyanide_profile": "Cyanide/kexploit/offsets.m",
+    "terminus_backend": "Cyanide/kexploit/terminus_backend.m",
+    "terminus_target_profile": "Cyanide/terminus/sources/krw/target_profile.m",
+    "terminus_remote_call": "Cyanide/terminus/sources/krw/duo_milestone.m",
+    "remote_call_offsets": "Cyanide/terminus/sources/krw/offsets_24a94425.h"
+  },
+  "notes": [
+    "Bundled with the Cyanide app so the exact iPhone 16 profile identity and validation hashes travel with the IPA.",
+    "The executable contains the compiled profile and Terminus sources; this manifest is the accompanying runtime metadata."
+  ]
+}

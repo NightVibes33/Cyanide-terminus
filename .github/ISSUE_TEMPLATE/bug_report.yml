@@ -7,7 +7,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Keep it simple. A short report is fine; screenshots or logs help if you have them.
+        A short report is fine. Logs and screenshots are optional.
+
+        **Protect your privacy.** Share only the relevant lines. Remove personal details,
+        account or session identifiers, tokens, private file paths, and memory addresses.
+        Crop or blur sensitive details in screenshots before uploading.
 
   - type: textarea
     id: what-happened
@@ -38,5 +42,5 @@ body:
     id: extra
     attributes:
       label: Anything else?
-      description: Optional. Add Cyanide version, logs, screenshots, install method, or whether it worked before.
-      placeholder: "Cyanide v1.2.8, installed with AltStore. Log/screenshot here..."
+      description: Optional. Add Cyanide version, redacted log excerpts, cropped screenshots, install method, or whether it worked before.
+      placeholder: "Cyanide v1.2.8, installed with AltStore. Redacted excerpt here..."

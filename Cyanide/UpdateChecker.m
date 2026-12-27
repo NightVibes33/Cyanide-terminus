@@ -288,8 +288,7 @@ static NSString *update_http_failure(NSURLResponse *response)
                     printf("[UPDATE] manual check failed: %s\n", failureReason.UTF8String);
                     UIAlertController *ac = [UIAlertController
                         alertControllerWithTitle:@"Check Failed"
-                                         message:[NSString stringWithFormat:
-                                                  @"Couldn't reach GitHub.\n\n%@", failureReason]
+                                         message:failureReason
                                   preferredStyle:UIAlertControllerStyleAlert];
                     [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
                     UIViewController *top2 = presenter;
