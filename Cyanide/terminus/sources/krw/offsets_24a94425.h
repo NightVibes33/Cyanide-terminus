@@ -3,7 +3,7 @@
 
 #include "offsets.h"
 
-KRWDuoRemoteCallOffsets* get_offsets_24A446(KRWDuoRemoteCallTarget target) {
+static KRWDuoRemoteCallOffsets* get_offsets_24A446(KRWDuoRemoteCallTarget target) {
     static KRWDuoRemoteCallOffsets offsets;
     
     // FORCED D47AP ALIGNMENT FOR ALL IOS 27 RUNS
