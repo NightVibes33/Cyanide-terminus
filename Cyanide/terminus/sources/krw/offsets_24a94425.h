@@ -33,7 +33,7 @@ typedef struct {
     uint32_t proc_pid;
     uint32_t proc_name;
     uint32_t proc_task;
-    uint32_t proc_pid_hash_link;
+    uint32_t proc_pid_hash_link ;
     uint32_t proc_uthlist;
     uint32_t proc_sigacts;
     uint32_t proc_sigmask;
@@ -54,7 +54,6 @@ typedef struct {
     uint32_t pmap_min;
     uint32_t pmap_max;
     uint32_t pmap_pt_attr;
-
     uint32_t thread_task_threads;
     uint32_t thread_t_tro;
     uint32_t thread_options;
@@ -67,7 +66,7 @@ typedef struct {
     uint32_t thread_jop_pid;
     uint32_t thread_mutex_lck_mtx_data;
     uint32_t thread_ctid;
-    uint32_t thread_mach_exc_os_reason;
+    uint32_t thread_mach_exc_s_reason;
     uint32_t thread_mach_exc_type;
     uint32_t thread_mach_exc_code;
     uint32_t thread_mach_exc_subcode;
@@ -79,9 +78,9 @@ typedef struct {
     uint32_t cpu_pending_ast;
 
     uint32_t uthread_siglist;
-    uint32_t uthread_sigmask;
+    uint32_t uthread_sigbmask;
     uint32_t uthread_list;
-    uint32_t thread_zone_element_size;
+    uint32_t thread_zone_element_size = 0x7e8;
 
     uint32_t thread_ro_owner;
     uint32_t thread_ro_task;
@@ -136,7 +135,7 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     .vm_map_pmap = 0x58,
 
     /* struct pmap on this SPTM build.  The +0x8 ttep use is visible after
-     * map->pmap authentication at 0xfffffe000ace388c. */
+     * map->pmap authenticati�n at 0xfffffe000ace388c. */
     .pmap_tte = 0x0,
     .pmap_ttep = 0x8,
     .pmap_min = 0x10,
@@ -152,7 +151,7 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     /* Type-13 thread control port stored at 0xfffffe000ac03b04. */
     .thread_control_port = 0x460,
     /* machine_thread_set_state loads the authenticated arm_saved_state
-     * pointer at 0xfffffe000ad9c9f0 before copying ARM_THREAD_STATE64. */
+     * pointer at 0xfffffe000ad9c9f0 before cpying ARM_THREAD_STATE64. */
     .thread_machine_user_state = 0x110,
     /* machine_switch_context at 0xfffffe000ab842c8. */
     .thread_machine_kstackptr = 0x150,
@@ -161,7 +160,7 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
      * thread at cpu_data+0x30.  This differs from the older A13 layout. */
     .thread_machine_cpu_data = 0x1b8,
     /* machine_thread_create at 0xfffffe000ad97e10. */
-    .thread_rop_pid = 0x1d0,
+    .thread_rcp_pid = 0x1d0,
     .thread_jop_pid = 0x1d8,
     /* thread_set_exception_ports lock at 0xfffffe000ac06f1c. */
     .thread_mutex_lck_mtx_data = 0x450,
@@ -169,7 +168,7 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     /* guard exception setup at 0xfffffe000ac5e250. */
     .thread_mach_exc_os_reason = 0x3c8,
     .thread_mach_exc_type = 0x3cc,
-    .thread_mach_exc_code = 0x3d0,
+     .thread_mach_exc_code = 0x3d0,
     .thread_mach_exc_subcode = 0x3d8,
     .thread_ipc_active = 0x443,
     .thread_ast = 0x444,
@@ -182,7 +181,7 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
     .cpu_active_thread = 0x30,
     .cpu_pending_ast = 0x4c,
 
-    /* uu_siglist and uu_list are live-probed.  uu_sigmask is the adjacent
+    /* uU_siglist and uu_list are live-probed.  uu_sigmask is the adjacent
      * exact-build layout inferred from the bounded structure sequence and is
      * not used until separately read back and validated. */
     .uthread_siglist = 0xf4,
@@ -213,315 +212,41 @@ static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
  * fallback; the Duo session also rediscovers it from the dyld slide).
  */
 static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24B156A13 = {
-    .allproc = 0xfffffff00ad68200ULL,
-    .pid_hash_descriptor = 0,
-    .platform_task_policy = 0,
-
-    .proc_list_next = 0x0,
-    .proc_ro = 0x18,
-    .proc_ro_ucred = 0x30,
-    .proc_pid = 0x60,
-    .proc_name = 0x55c,
-    .proc_task = 0x768,
-    .proc_pid_hash_link = 0,
-
-    .task_threads = 0x50,
-    .task_map = 0x28,
-    .task_itk_space = 0x310,
-    .task_exc_guard = 0x5ec,
-    .task_shared_region_slide = 0x618,
-
-    .vm_map_pmap = 0x58,
-    .pmap_ttep = 0x8,
-
-    .thread_task_threads = 0x3f8,
-    .thread_t_tro = 0x408,
-    .thread_options = 0xc8,
-    .thread_machine_flags = 0x100,
-    .thread_control_port = 0,
-    .thread_machine_user_state = 0x108,
-    .thread_machine_kstackptr = 0x150,
-    .thread_machine_cpu_data = 0x1b0,
-    .thread_rop_pid = 0x1c8,
-    .thread_jop_pid = 0x1d0,
-    .thread_mutex_lck_mtx_data = 0x430,
-    .thread_ctid = 0x4d8,
-    .thread_mach_exc_os_reason = 0x3a8,
-    .thread_mach_exc_type = 0x3ac,
-    .thread_mach_exc_code = 0x3b0,
-    .thread_mach_exc_subcode = 0x3b8,
-    .thread_ast = 0x424,
-
-    .cpu_active_thread = 0x30,
-    .cpu_pending_ast = 0x4c,
-
-    .thread_ro_owner = 0x0,
-    .thread_ro_task = 0x28,
-    .thread_ro_exc_actions = 0x30,
-
-    .arm_kernel_saved_state_sp = 0x60,
-
-    .ipc_space_table = 0x48,
-    .ipc_entry_object = 0x0,
-    .ipc_entry_size = 0x18,
-    .ipc_port_kobject = 0x50,
-};
-
-/*
- * The iPhone19,2 / 24A446 kernel has the same arm64e.x1 structure layout as
- * iPhone19,4 / 24A94425.  The corresponding code sites are instruction-for-
- * instruction matches at a -0x4000 VM shift.  Only these two late __DATA
- * globals move; the platform policy pointer remains at the same address.
- * Keep this as a separate exact target so neither tuple can silently accept a
- * future build.
- */
-typedef enum {
-    KRWDuoRemoteCallTargetUnsupported = 0,
-    KRWDuoRemoteCallTarget24A94425,
-    KRWDuoRemoteCallTarget24A446,
-    KRWDuoRemoteCallTarget24A446H18,
-    KRWDuoRemoteCallTarget24A446H18Phone16,
-    KRWDuoRemoteCallTarget24A446IPhone16,
-    KRWDuoRemoteCallTarget24B156A13,
-} KRWDuoRemoteCallTarget;
-
-static inline int KRWDuoSystemValueEquals(const char *name,
-                                          const char *expected)
-{
-    char value[64] = {0};
-    size_t size = sizeof(value);
-    if (sysctlbyname(name, value, &size, NULL, 0) != 0 || size == 0 ||
-        size > sizeof(value)) {
-        return 0;
-    }
-    value[sizeof(value) - 1] = '\0';
-    return strcmp(value, expected) == 0;
-}
-
-static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
-{
-    static dispatch_once_t once;
-    static KRWDuoRemoteCallTarget target;
-    dispatch_once(&once, ^{
-        if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,4") &&
-            (KRWDuoSystemValueEquals("kern.osversion", "24A94425") ||
-             KRWDuoSystemValueEquals("kern.osversion", "24A94232"))) {
-            // The factory-preinstalled 24A94232 build shares the same
-            // xnu-13432.2.10~176 kernel and arm64e.x1 layout as 24A94425.
-            target = KRWDuoRemoteCallTarget24A94425;
-        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,2") &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
-            target = KRWDuoRemoteCallTarget24A446;
-        } else if ((KRWDuoSystemValueEquals("hw.machine", "iPhone18,1") ||
-                    KRWDuoSystemValueEquals("hw.machine", "iPhone18,2")) &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
-            target = KRWDuoRemoteCallTarget24A446H18;
-        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone16,2") &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
-            target = KRWDuoRemoteCallTarget24A446H18Phone16;
-        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone17,3") &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
-            target = KRWDuoRemoteCallTarget24A446IPhone16;
-        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone12,3") &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
-            target = KRWDuoRemoteCallTarget24B156A13;
-        } else {
-            target = KRWDuoRemoteCallTargetUnsupported;
+    .allproc = 0xfffffffcCc�#T������E��6��FW67&�F�"�����Ff�&��F6���Ɩ7������&�5�Ɨ7E��W�B�����&�5�&�������&�5�&��V7&VB��3���&�5��B��c���&�5���R��SV2���&�5�F6���sc����&�5��E��6��Ɩ�������F6��F�&VG2��S���F6�����#����F6���F��76R��3���F6��W�5�wV&R��VV2���F6��6�&VE�&Vv����6ƖFR��c�����f�������S������GFW�������F�&VE�F6��F�&VG2��6c����F�&VE�E�G&���C����F�&VE��F���2��3����F�&VE��6���U�f�w2�����F�&VE�6��G&����'B�����F�&VE��6���U�W6W%�7FFR������F�&VE��6���U��7F6�G"��S���F�&VE��6���U�7U�FF��#���F�&VE�&���B��3����F�&VE�����B��C���F�&VE��WFW���6���G��FF��C3���F�&VE�7F�B��FC����F�&VE��6��W�5��5�&V6����6����F�&VE��6��W�5�G�R��62���F�&VE��6��W�5�6�FR��6#���F�&VE��6��W�5�7V&6�FR��6#����F�&VE�7B��C#B����7U�7F�fU�F�&VB��3���7U�V�F��u�7B��F2����F�&VE�&���v�W"�����F�&VE�&��F6���#����F�&VE�&��W�5�7F���2��3����&���W&�V��6fVE�7FFU�7��c����5�76U�F&�R��C����5�V�G'���&�V7B�����5�V�G'��6��R������5��'E���&�V7B��S��Ӱ����F�R����S��"�#DCCb�W&�V��2F�R6�R&�cFR�7G'V7GW&R���WB0������S��B�#D�CC#R�F�R6�'&W7��F��r6�FR6�FW2&R��7G'V7F����f�"Т���7G'V7F����F6�W2B��Cd�6��gB���ǒF�W6RGv��FR��DD��v��&�2��fS�F�R�Ff�&��Ɩ7����FW"&V���2BF�R6�RFG&W72���VWF��226W&FRW�7BF&vWB6��V�F�W"GW�R6�6��V�Fǒ66WB��gWGW&R'V��B���G�VFVbV�V����%tGV�&V��FT6��F&vWEV�7W�'FVB����%tGV�&V��FT6��F&vWC#D�CC#R���%tGV�&V��FT6��F&vWC#DCCb���%tGV�&V��FT6��F&vWC#DCCd�����%tGV�&V��FT6��F&vWC#DCCd�����Sb���%tGV�&V��FT6��F&vWC#DCCd����Sb���%tGV�&V��FT6��F&vWC#D#Sd2����%tGV�&V��FT6��F&vWC���7FF�2��Ɩ�R��B�%tGV�7�7FV�f�VTWV�2�6��7B6�"���R��6��7B6�"�W�V7FVB����6�"f�VU�cE���Ӱ�6��U�B6��R�6��V�b�f�VR����b�7�67F�'���R���R�f�VR�g6��R��T�������6��R�����6��R�6��V�b�f�VR����&WGW&���Тf�VU�6��V�b�f�VR����u�s��&WGW&�7G&6��f�VR�W�V7FVB�����Р�7FF�2��Ɩ�R�%tGV�&V��FT6��F&vWB�%tGV�&V��FT6��7W'&V�EF&vWB�f��B����7FF�2F�7F6����6U�B��6S��7FF�2�%tGV�&V��FT6��F&vWBF&vWC��F�7F6����6R�f��6R�簢�b��%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����S��B"�b`���%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##D�CC#R"�����%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##D�C#3""�������F�Rf7F�'��&V��7F��VB#D�C#3"'V��B6�&W2F�R6�P�����R�3C3"�"��sb�W&�V��B&�cFR����WB2#D�CC#R�F&vWB��%tGV�&V��FT6��F&vWC#D�CC#S���V�6R�b��%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����S��""�b`��%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##DCCb"����F&vWB��%tGV�&V��FT6��F&vWC#DCCc���V�6R�b���%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����S��"�����%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����S��""��b`��%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##DCCb"����F&vWB��%tGV�&V��FT6��F&vWC#DCCd�����V�6R�b��%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����Sb�""�b`��%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##DCCb"����F&vWB��%tGV�&V��FT6��F&vWC#DCCd�����Sc���V�6R�b��%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����Sr�2"�b`��%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##DCCb"����F&vWB��%tGV�&V��FT6��F&vWC#DCCd����Sc���V�6R�b��%tGV�7�7FV�f�VTWV�2�&�r��6���R"�&����S"�2"�b`��%tGV�7�7FV�f�VTWV�2�&�W&���7fW'6���"�##D#Sb"����F&vWB��%tGV�&V��FT6��F&vWC#D#Sd3���V�6R��F&vWB��%tGV�&V��FT6��F&vWEV�7W�'FVC��Тғ��&WGW&�F&vWC��Р�7FF�2��Ɩ�R6��7B�%tGV�&V��FT6���fg6WG2���%tGV�&V��FT6���fg6WG4f�$7W'&V�EF&vWB�f��B�����%tGV�&V��FT6��F&vWBF&vWB��%tGV�&V��FT6��7W'&V�EF&vWB�����b�F&vWB���%tGV�&V��FT6��F&vWC#D�CC#R���&WGW&�f��%tGV�&V��FT6���fg6WG3#D�CC#S��Т�b�F&vWB���%tGV�&V��FT6��F&vWC#D#Sd2���7FF�2F�7F6����6U�B��6S��7FF�2�%tGV�&V��FT6���fg6WG2�fg6WG3��F�7F6����6R�f��6R�簢�fg6WG2���%tGV�&V��FT6���fg6WG3#D#Sd3��ғ���b�FW&֖�W5&W6��fVEF6�6�&VE6ƖFT�fg6WB����fg6WG2�F6��6�&VE�&Vv����6ƖFRТFW&֖�W5&W6��fVEF6�6�&VE6ƖFT�fg6WC��Т&WGW&�f�fg6WG3��Т�b�F&vWB���%tGV�&V��FT6��F&vWC#DCCb���7FF�2F�7F6����6U�B��6S��7FF�2�%tGV�&V��FT6���fg6WG2�fg6WG3��F�7F6����6R�f��6R�簢�fg6WG2���%tGV�&V��FT6���fg6WG3#D�CC#S���fg6WG2���&�2�T��CcE�2��fffffS#v3��C����fg6WG2��E��6��FW67&�F�"�T��CcE�2��fffffS#�vc�C�����fg6WG2��Ff�&��F6���Ɩ7��T��CcE�2��fffffSvVSFC�����ғ��&WGW&�f�fg6WG3��Т�b�F&vWB���%tGV�&V��FT6��F&vWC#DCCd�����7FF�2F�7F6����6U�B��6S��7FF�2�%tGV�&V��FT6���fg6WG2�fg6WG3��F�7F6����6R�f��6R�簢�fg6WG2���%tGV�&V��FT6���fg6WG3#D�CC#S���W�7B����S���#DCCb�F6�W2�&�5��FW&FR&Vv��2@���fffffS#c�SSB�B��G2��&�2B��f2�&�5�f��@��&Vv��2B�fffffS#c&c��B��G2F�R�BFW67&�F�"@�����2�6��fW'E��'E�F��F6�&Vv��2B�fffffS&3�3#��@����G2F�R�Ff�&��Ɩ7����FW"B��f2����fg6WG2���&�2�T��CcE�2��fffffS#s�3�C����fg6WG2��E��6��FW67&�F�"�T��CcE�2��fffffS#�S3c�����fg6WG2��Ff�&��F6���Ɩ7��T��CcE�2��fffffSvVc����W�7B7&VFR��'BF�B�fffffS&3�ccB7F�&W2F�P��WF�V�F�6FVBG�R�2F�&VB�'BB��CS����Cc�2F�P��f����v��r�W&�VBv�&B�"��F��2�����WB����fg6WG2�F�&VE�6��G&����'B��CS����vWE�F�&VE�&�B�fffffS3F#V2��G2F�&VB��C#���fƖFFW2G&���v�W"B���BvWE�F�&VGF6���G2��#�����fg6WG2�F�&VE�E�G&���C#���fg6WG2�F�&VE�F6��F�&VG2��C���fg6WG2�F�&VE��WFW���6���G��FF��CC����fg6WG2�F�&VE�7F�B��Fc����fg6WG2�F�&VE��5�7F�fR��C6#���fg6WG2�F�&VE�7B��C63���fg6WG2�F�&VE�6��R��VS���fg6WG2�F�&VE����U�V�V�V�E�6��R��vS���W�7BwV&B�FVƗfW'�7F�&W2B�fffffS3#3�#���3B����fg6WG2�F�&VE��6��W�5��5�&V6����63���fg6WG2�F�&VE��6��W�5�G�R��63C���fg6WG2�F�&VE��6��W�5�6�FR��63����fg6WG2�F�&VE��6��W�5�7V&6�FR��6C��ғ��&WGW&�f�fg6WG3��Т�b�F&vWB���%tGV�&V��FT6��F&vWC#DCCd�����Sb���7FF�2F�7F6����6U�B��6S��7FF�2�%tGV�&V��FT6���fg6WG2�fg6WG3��F�7F6����6R�f��6R�簢�fg6WG2���%tGV�&V��FT6���fg6WG3#D�CC#S�������Sb�"�#DCCb�F�R#DCCb�T�d�T��FW&f6R�W�B�0��F�R������WB�W�B6�&VBv�F�F�R����S���'B�6�F�R����F�&VBvV��WG'�ƖW2���&�2f����w2F�R��7E�7FF�7F�73c@��FFv��F�s��E��6��2F�R�F6���r#DCCbFF6��B���Ff�&��F6���Ɩ7��27F����6V���FW"f�"F�R��G7�Т�&W6��fR7FW�B�W7B&Rf���VB&Vf�&RF�R�fW&��F�7V66VVG2����fg6WG2���&�2�T��CcE�2��ffffffc#3C�����fg6WG2��E��6��FW67&�F�"�T��CcE�2��ffffffc#6C#�����fg6WG2��Ff�&��F6���Ɩ7����򠦕���Sb�"�#DCCb&�2���WB���RӃs�"���FW&��&FW"�����Ɨ7BB���U��W�B������U�&Wb���G"B�����&�5�&�B�����BB�#��w'�BB�#�����}�����Ѐ�������Q��хͬ��́��Ё����ɕ�Ё������(����������������ɽ�}ɼ����}хͬ��Ѐ�������ȁ�ɽ�����ɽ�}���Ս�}ͥ锤�(����������������ɽ�}хͬ��́��ɥٕ���Ё�չѥ����������х�����ѡɽ՝�(���������������Q�ɵ����I�ͽ�ٕ�Aɽ�Q�ͭ=��͕и���(���������������͕�̹�ɽ�}���}��͡}����������(���������������͕�̹�ɽ�}����������(���������������͕�̹�ɽ�}хͬ����(���������������͕�̹хͭ}�ѭ}�������������(����������������Q�ɵ����I�ͽ�ٕ����ɽ������͕�̹����ɽ���Q�ɵ����I�ͽ�ٕ����ɽ��(����������������Q�ɵ����I�ͽ�ٕ�A��!�͡�͍ɥ�ѽȤ����͕�̹���}��͡}Չ������Q�ɵ����I�ͽ�ٕ�A��!�͡�͍ɥ�ѽ��(����������������Q�ɵ����I�ͽ�ٕ�A��љ�ɵQ�ͭA����䤁���͕�̹���љ�ɵ}хͭ}�������Q�ɵ����I�ͽ�ٕ�A��љ�ɵQ�ͭA������(�������������������؁ѡɕ�������Ё������́ѡ������؀��A���ذĀ���܁Aɼ�(���������������х����хͭ}ѡɕ��̀��������ɕ؁�Ѐ����ఁ��͕�ٕ������ѥ�����(���������������хͬ���������}�ɼ����������(���������������͕�̹ѡɕ��}����ɽ�}���Ѐ�������(���������������͕�̹ѡɕ��}�}�ɼ��������(���������������͕�̹ѡɕ��}хͭ}ѡɕ��̀�������(���������������͕�̹ѡɕ��}��ѕ�}���}���}��ф��������(���������������͕�̹ѡɕ��}�ѥ�����є��(���������������͕�̹ѡɕ��}���}��ѥٔ�����Ɉ�(���������������͕�̹ѡɕ��}��Ѐ����Ɍ�(���������������͕�̹ѡɕ��}ͥ销���Ր��(���������������͕�̹ѡɕ��}齹�}�������}ͥ销���ݐ��(���������������͕�̹ѡɕ��}����}��}��}ɕ�ͽ�����͈��(���������������͕�̹ѡɕ��}����}��}��������͈��(���������������͕�̹ѡɕ��}����}��}��������͈��(���������������͕�̹ѡɕ��}����}��}�Չ��������͌��(�����������(������������Q�ɵ����I�ͽ�ٕ�Aɽ�Q�ͭ=��͕Ф��(���������������͕�̹�ɽ�}хͬ��Q�ɵ����I�ͽ�ٕ�Aɽ�Q�ͭ=��͕��(���������(������������Q�ɵ����I�ͽ�ٕ�Q�ɕ��QI==����̤��(���������������͕�̹ѡɕ��}�}�ɼ��TerminusResolvedThreadTROOffset;
         }
-    });
-    return target;
-}
+        if\�Z[�\ԙ\���Y�XY��\��ٙ��]
+Hٙ��]˝�XYܛ��\��H\�Z[�\ԙ\���Y�XY��\��ٙ��]B�Y�
+\�Z[�\ԙ\���Y\���\�Y�YSٙ��]
+Hٙ��]˝\����\�YܙY�[ۗ��YHB�\�Z[�\ԙ\���Y\���\�Y�YSٙ��]B��]\��	�ٙ��]�B�Y�
+\��]OHԕ�[ԙ[[�P�[\��]�M�TۙLM�H�]X�\�]��ۘ�W�ۘ�N�]X�ԕ�[ԙ[[�P�[ٙ��]�ٙ��]�\�]��ۘ�J	�ۘ�K�ʂ�
+�TۙLM����M�
+LNY�X�H�KX�]�JK�\�H[��ܜ�\�B�
+����H^X�TۙLM���\��[�X�K��HN�TۙLM���
+��\��Y\�X�N��
+�[������������L��
+�Y�\��\�ܚ\܈�����������
+�]�ܛW�\����X�H��������L�L��
+�]���X�H�L�
+�����\��͎�
+��XY\��^�
+��XYܛ�N�\����
+�ٙ��]�H�ԕ�[ԙ[[�P�[ٙ��]̍�MM�LL�ٙ��]˘[���HRS�������������L�
+Nٙ��]˜Y�\��\�ܚ\܈HRS��������������
+Nٙ��]˜]�ܛW�\����X�HHRS������������L�L�
+Nٙ��]˜���ܛ��XܙYH�ٙ��]˜���ۘ[YHHM�ٙ��]˜����\��HL�ٙ��]˜����Y�\��[��HLٙ��]˝\���^���X\�HH�Mٙ��]˝\����\�YܙY�[ۗ��YHH�N�ٙ��]˝\���]$\�X�HH�Lٙ��]˝�XY�\����XY�Hٙ��]˝�XY����HNٙ��]˝�XY��۝���ܝHٙ��]˝�XY�]]^����]�]HH�ٙ��]˝�XY��YH�ٙ��]˝�XY�XX��^����ܙX\�ۈH؎ٙ��]˝�XY�XX��^��\HHؘ�ٙ��]˝�XY�XX��^����HH��ٙ��]˝�XY�XX��^���X���HH��ٙ��]˝�XY�\��X�]�HH��ٙ��]˝�XY�\�H�ٙ��]˝�XY��^�HH��ٙ��]˝�XYޛۙW�[[Y[���^�HH�JNY�
+\�Z[�\ԙ\���Y[���Hٙ��]˘[���H\�Z[�\ԙ\���Y[���B�Y�
+\�Z[�\ԙ\���YY\�\�ܚ\܊Hٙ��]˜Y�\��\�ܚ\܈H\�Z[�\ԙ\���YY\�\�ܚ\܎B�Y�
+\�Z[�\ԙ\���Y]�ܛU\���X�JHٙ��]˜]�ܛW�\����X�HH\�Z[�\ԙ\���Y]�ܛU\���X�NB�Y�
+\�Z[�\ԙ\���Y���\��ٙ��]
+Hٙ��]˜����\��H\�Z[�\ԙ\���Y���\��ٙ��]B�Y�
+\�Z[�\ԙ\���Y�XY��ٙ��]
+Hٙ��]˝�XY����H\�Z[�\ԙ\���Y�XY��ٙ�]�B�Y�
+\�Z[�\ԙ\���Y�XY��\��ٙ��]
+Hٙ��]˝�XYܛ��\��H\�Z[�\ԙ\���Y�XY��\��ٙ��]B�Y�
+\�Z[�\ԙ\���Y\���\�Y�YSٙ��]
+Hٙ��]˝\����\�YܙY�[ۗ��YHB�\�Z[�\ԙ\���Y\���\�Y�YSٙ��]B��]\��	�ٙ��]�B��]\���SB��ʈ^\�[���[�]\�\�H��Y�\��[و[�\�X�[Y[X�\��ܛ\ˈ
+��Y�[�H�ԕ�[ԙ[[�P�[ٙ��]��\��[��
 
-static inline const KRWDuoRemoteCallOffsets *
-KRWDuoRemoteCallOffsetsForCurrentTarget(void)
-{
-    KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
-    if (target == KRWDuoRemoteCallTarget24A94425) {
-        return &kKRWDuoRemoteCallOffsets24A94425;
-    }
-    if (target == KRWDuoRemoteCallTarget24B156A13) {
-        static dispatch_once_t once;
-        static KRWDuoRemoteCallOffsets offsets;
-        dispatch_once(&once, ^{
-            offsets = kKRWDuoRemoteCallOffsets24B156A13;
-        });
-        if (TerminusResolvedTaskSharedSlideOffset) {
-            offsets.task_shared_region_slide =
-                TerminusResolvedTaskSharedSlideOffset;
-        }
-        return &offsets;
-    }
-    if (target == KRWDuoRemoteCallTarget24A446) {
-        static dispatch_once_t once;
-        static KRWDuoRemoteCallOffsets offsets;
-        dispatch_once(&once, ^{
-            offsets = kKRWDuoRemoteCallOffsets24A94425;
-            offsets.allproc = UINT64_C(0xfffffe000b7c8840);
-            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b87f948);
-            offsets.platform_task_policy = UINT64_C(0xfffffe0007ee4d88);
-        });
-        return &offsets;
-    }
-    if (target == KRWDuoRemoteCallTarget24A446H18) {
-        static dispatch_once_t once;
-        static KRWDuoRemoteCallOffsets offsets;
-        dispatch_once(&once, ^{
-            offsets = kKRWDuoRemoteCallOffsets24A94425;
-            /* Exact iPhone18,1/24A446 matches.  proc_iterate begins at
-             * 0xfffffe000b0f9554 and loads allproc at +0xfc.  proc_find
-             * begins at 0xfffffe000b0f1bf8 and loads the PID descriptor at
-             * +0x9c.  convert_port_to_task begins at 0xfffffe000abc9328 and
-             * loads the platform policy pointer at +0x6c. */
-            offsets.allproc = UINT64_C(0xfffffe000b79c840);
-            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b853618);
-            offsets.platform_task_policy = UINT64_C(0xfffffe0007ea1600);
-            /* Exact create-port path at 0xfffffe000abc8664 stores the
-             * authenticated type-13 thread port at +0x458.  +0x460 is the
-             * following zeroed qword pair on this H18 layout. */
-            offsets.thread_control_port = 0x458;
-            /* get_thread_ro at 0xfffffe000ac4b05c loads thread+0x420,
-             * validates tro_owner at +0, and get_threadtask loads +0x28. */
-            offsets.thread_t_tro = 0x420;
-            offsets.thread_task_threads = 0x410;
-            offsets.thread_mutex_lck_mtx_data = 0x448;
-            offsets.thread_ctid = 0x4f8;
-            offsets.thread_ipc_active = 0x43b;
-            offsets.thread_ast = 0x43c;
-            offsets.thread_size = 0x5e0;
-            offsets.thread_zone_element_size = 0x7e0;
-            /* Exact guard-delivery stores at 0xfffffe000ac23828..34. */
-            offsets.thread_mach_exc_os_reason = 0x3c0;
-            offsets.thread_mach_exc_type = 0x3c4;
-            offsets.thread_mach_exc_code = 0x3c8;
-            offsets.thread_mach_exc_subcode = 0x3d0;
-        });
-        return &offsets;
-    }
-    if (target == KRWDuoRemoteCallTarget24A446IPhone16) {
-        static dispatch_once_t once;
-        static KRWDuoRemoteCallOffsets offsets;
-        dispatch_once(&once, ^{
-            /*
-             * iPhone17,3 / 24A446 (A18, legacy 39-bit VA). These anchors are
-             * from the exact iPhone17,3 kernelcache, not the H18/iPhone16,2
-             * carrier table:
-             *   allproc              0xfffffff00b790280
-             *   pid_hash_descriptor  0xfffffff00b834308
-             *   platform_task_policy 0xfffffff007e35348
-             *   proc_task            0x768
-             *   thread list next     0x408
-             *   thread_ro            0x418 / task 0x28
-             */
-            offsets = kKRWDuoRemoteCallOffsets24B156A13;
-            offsets.allproc = UINT64_C(0xfffffff00b790280);
-            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b834308);
-            offsets.platform_task_policy = UINT64_C(0xfffffff007e35348);
-            offsets.proc_ro_ucred = 0x30;
-            offsets.proc_name = 0x56d;
-            offsets.proc_task = 0xe38;
-            offsets.proc_pid_hash_link = 0xa0;
-            offsets.task_exc_guard = 0x614;
-            offsets.task_shared_region_slide = 0x618;
+�ԕ�[ԙ[[�P�[ٙ��]ћܐ�\��[�\��]
 
-            offsets.thread_task_threads = 0x408;
-            offsets.thread_t_tro = 0x418;
-            offsets.thread_control_port = 0x448;
-            offsets.thread_mutex_lck_mtx_data = 0x438;
-            offsets.thread_ctid = 0x4f0;
-            offsets.thread_mach_exc_os_reason = 0x3b8;
-            offsets.thread_mach_exc_type = 0x3bc;
-            offsets.thread_mach_exc_code = 0x3c0;
-            offsets.thread_mach_exc_subcode = 0x3c8;
-            offsets.thread_ipc_active = 0x433;
-            offsets.thread_ast = 0x434;
-            offsets.thread_size = 0x6b8;
-            offsets.thread_zone_element_size = 0x7d0;
-        });
-        if (TerminusResolvedAllproc) {
-            offsets.allproc = TerminusResolvedAllproc;
-        }
-        if (TerminusResolvedPidHashDescriptor) {
-            offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
-        }
-        if (TerminusResolvedPlatformTaskPolicy) {
-            offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
-        }
-        if (TerminusResolvedProcTaskOffset) {
-            offsets.proc_task = TerminusResolvedProcTaskOffset;
-        }
-        if (TerminusResolvedThreadTROOffset) {
-            offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
-        }
-        if (TerminusResolvedThreadROTaskOffset) {
-            offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
-        }
-        if (TerminusResolvedTaskSharedSlideOffset) {
-            offsets.task_shared_region_slide =
-                TerminusResolvedTaskSharedSlideOffset;
-        }
-        return &offsets;
-    }
-    if (target == KRWDuoRemoteCallTarget24A446H18Phone16) {
-        static dispatch_once_t once;
-        static KRWDuoRemoteCallOffsets offsets;
-        dispatch_once(&once, ^{
-            offsets = kKRWDuoRemoteCallOffsets24A94425;
-            /* iPhone16,2 / 24A446.  The 24A446 AppleH16ANEInterface kext is
-             * the H18-layout kext shared with the iPhone18,1 port, so the H18
-             * thread geometry applies.  allproc follows the host_statistics64
-             * data window; pid_hash is the matching 24A446 data slot.
-             * platform_task_policy is still a placeholder for the kldsym
-             * resolve step and must be filled before the overlay path succeeds. */
-            offsets.allproc = UINT64_C(0xfffffff00b31da48);
-            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b3a4208);
-            offsets.platform_task_policy = 0;
-            /* iPhone16,2 / 24A446 proc layout (xnu-8792/modern order):
-             * p_list at 0x0 (le_next) / 0x8 (le_prev), p_pptr at 0x10,
-             * p_proc_ro at 0x18, p_ppid at 0x20, p_pgrpid at 0x28,
-             * p_pid at 0x60.  The task is not a direct field:
-             * proc_ro->pr_task at +0x8 (or proc + proc_struct_size).
-             * proc_task is derived at runtime and installed through
-             * TerminusResolvedProcTaskOffset. */
-            offsets.proc_pid_hash_link = 0xa0;
-            offsets.proc_pid = 0x60;
-            offsets.proc_task = 0;
-            offsets.task_itk_space = 0x310;
-            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
-            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
-            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
-            /* 24A446 thread layout follows the 24B156 (iPad16,1 / A17 Pro)
-             * table: task_threads 0x400 (prev at 0x408, observed pointing at
-             * task+0x50), t_tro 0x410. */
-            offsets.thread_control_port = 0x448;
-            offsets.thread_t_tro = 0x410;
-            offsets.thread_task_threads = 0x400;
-            offsets.thread_mutex_lck_mtx_data = 0x438;
-            offsets.thread_ctid = 0x4e8;
-            offsets.thread_ipc_active = 0x42b;
-            offsets.thread_ast = 0x42c;
-            offsets.thread_size = 0x5d0;
-            offsets.thread_zone_element_size = 0x7d0;
-            offsets.thread_mach_exc_os_reason = 0x3b0;
-            offsets.thread_mach_exc_type = 0x3b4;
-            offsets.thread_mach_exc_code = 0x3b8;
-            offsets.thread_mach_exc_subcode = 0x3c0;
-        });
-        if (TerminusResolvedProcTaskOffset) {
-            offsets.proc_task = TerminusResolvedProcTaskOffset;
-        }
-        if (TerminusResolvedThreadTROOffset) {
-            offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
-        }
-        if (TerminusResolvedThreadROTaskOffset) {
-            offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
-        }
-        return &offsets;
-    }
-    return NULL;
-}
-
-/* Existing call sites use both address-of and direct-member forms. */
-#define kKRWDuoRemoteCallOffsetsCurrent \
-    (*KRWDuoRemoteCallOffsetsForCurrentTarget())
-
-#endif
+JB���[�Y�
