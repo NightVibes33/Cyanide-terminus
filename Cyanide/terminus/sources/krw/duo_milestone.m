@@ -6884,7 +6884,7 @@ static BOOL RCSetExceptionPortWithTRODance(
     /* Wait for the dummy mutex to clear. On iPhone 16 (H18), SpringBoard
      * activity often holds this mutex during initialization. */
     BOOL observedSafeMutex = NO;
-    uint64_t dummyMutex = 0;
+    dummyMutex = 0;
     for (unsigned attempt = 1; attempt <= 100; ++attempt) {
         if (!RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
                       &dummyMutex, error, @"initial dummy TRO mutex")) {
