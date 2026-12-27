@@ -10746,8 +10746,9 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
                        &operationError, @"SpringBoard first thread")) {
         goto cleanup;
     }
+    uint64_t firstThreadForFallback = targetThread;
     if (targetNonMain) {
-        uint64_t firstThread = targetThread;
+        uint64_t firstThread = firstThreadForFallback;
         uint64_t secondThread = 0;
         if (!RCReadPointer(firstThread + o->thread_task_threads, &secondThread,
                            &operationError, @"SpringBoard second thread") ||
@@ -10774,11 +10775,13 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
     const uint64_t astBitForSelection =
         (uint64_t)RCASTGuard << ((o->thread_ast & 7U) * 8U);
     BOOL cleanThreadSelected = NO;
+    unsigned candidateCount = 0;
     uint64_t selectionThread = targetThread;
     uint64_t selectionExpectedPrev = targetExpectedPrev;
     for (unsigned candidateIndex = 0;
          candidateIndex < 64 && selectionThread;
          ++candidateIndex) {
+        ++candidateCount;
         uint64_t candidateASTWord = 0;
         if (!RCRead64(selectionThread + astWordOffsetForSelection,
                       &candidateASTWord, &operationError,
@@ -10808,7 +10811,35 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
         selectionExpectedPrev = selectionThread;
         selectionThread = nextThread;
     }
+    /*
+     * If every non-main candidate was already carrying AST_GUARD, inspect the
+     * verified first thread as a last-resort candidate. We never clear or
+     * rewrite a pre-existing AST bit; this only avoids rejecting a clean
+     * SpringBoard thread because the preferred worker is guarded.
+     */
+    if (!cleanThreadSelected && targetNonMain && firstThreadForFallback) {
+        uint64_t firstASTWord = 0;
+        ++candidateCount;
+        if (!RCRead64(firstThreadForFallback + astWordOffsetForSelection,
+                      &firstASTWord, &operationError,
+                      @"SpringBoard first-thread AST fallback")) {
+            goto cleanup;
+        }
+        RCLog(logger,
+              @"RC DUO TARGET_SELECT fallback_first thread=0x%016llx ast=0x%016llx clean=%d",
+              firstThreadForFallback, firstASTWord,
+              (firstASTWord & astBitForSelection) == 0);
+        if ((firstASTWord & astBitForSelection) == 0) {
+            targetThread = firstThreadForFallback;
+            targetExpectedPrev = targetListHead;
+            cleanThreadSelected = YES;
+        }
+    }
     if (!cleanThreadSelected) {
+        RCLog(logger,
+              @"RC DUO TARGET_SELECT no_clean nonMain=%d scanned=%u ast_offset=0x%x ast_bit=0x%016llx",
+              targetNonMain, candidateCount, o->thread_ast,
+              astBitForSelection);
         operationError = RCError(63,
             @"SpringBoard had no clean thread available for RemoteCall");
         goto cleanup;
